@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemistry Crossword Puzzle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdfa; /* teal-50 */
+            /* Dotted background representing atoms/molecules */
+            background-image: radial-gradient(#a7f3d0 0.5px, transparent 0); /* emerald-200 */
+            background-size: 15px 15px;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        /* Add a beaker icon SVG for the title */
+        h1::before {
+            content: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="%230d9488" viewBox="0 0 256 256"><path d="M228.44,193.56,192,132V48a20,20,0,0,0-20-20H84A20,20,0,0,0,64,48v84L27.56,193.56A12,12,0,0,0,38,212H218a12,12,0,0,0,10.44-18.44ZM80,48a4,4,0,0,1,4-4h88a4,4,0,0,1,4,4V60H80Zm0,28h96v56.54l-2.34,4-48,83-48-83-2.34-4Z"></path></svg>');
+            display: inline-block;
+            vertical-align: -6px;
+            margin-right: 12px;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(14, minmax(0, 1fr));
+            grid-template-rows: repeat(14, minmax(0, 1fr));
+            width: 90vmin;
+            height: 90vmin;
+            max-width: 600px;
+            max-height: 600px;
+            border: 2px solid #5eead4; /* teal-300 */
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(13, 148, 136, 0.2), 0 4px 6px -2px rgba(13, 148, 136, 0.1);
+        }
+        .grid-cell {
+            border: 1px solid #99f6e4; /* teal-200 */
+            position: relative;
+        }
+        .grid-cell.black {
+            background-color: #042f2e; /* Dark teal */
+        }
+        .grid-cell input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 1.5em;
+            border: none;
+            background-color: transparent;
+            outline: none;
+            padding: 0;
+            color: #111827;
+            font-weight: 600;
+        }
+        .grid-cell input:focus {
+            background-color: #ccfbf1; /* teal-100 */
+        }
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            font-size: 0.7em;
+            font-weight: bold;
+            color: #0f766e; /* teal-700 */
+        }
+        .clue {
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .clue:hover {
+             background-color: #f0fdfa; /* teal-50 */
+        }
+        .clue.active {
+            background-color: #5eead4; /* teal-300 */
+            color: #134e4a; /* teal-900 */
+        }
+        .cell-highlight {
+             background-color: #5eead4 !important; /* teal-300 */
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 lg:p-8">
+
+    <div class="w-full max-w-7xl mx-auto bg-white/80 backdrop-blur-sm border border-teal-200 rounded-2xl shadow-2xl shadow-teal-500/10 p-6 lg:p-8">
+        <h1 class="text-3xl lg:text-4xl font-bold text-center text-teal-800 mb-2">Ions and Ionic Bonding</h1>
+        <h2 class="text-xl text-center text-teal-600 mb-6">Vocabulary Crossword Puzzle</h2>
+
+        <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
+            <!-- Crossword Grid -->
+            <div id="grid-container" class="grid-container mx-auto"></div>
+
+            <!-- Clues -->
+            <div class="w-full lg:w-1/2 flex flex-col gap-6">
+                <div>
+                    <h3 class="text-2xl font-semibold text-teal-700 border-b-2 border-teal-500 pb-2 mb-3">Across</h3>
+                    <div id="across-clues" class="space-y-2"></div>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold text-teal-700 border-b-2 border-pink-500 pb-2 mb-3">Down</h3>
+                    <div id="down-clues" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center">
+            <button id="check-button" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">Check My Answers</button>
+            <button id="reset-button" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105 ml-4">Reset</button>
+        </div>
+        <p id="result-message" class="text-center mt-4 text-xl font-semibold"></p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gridContainer = document.getElementById('grid-container');
+            const acrossCluesContainer = document.getElementById('across-clues');
+            const downCluesContainer = document.getElementById('down-clues');
+            const checkButton = document.getElementById('check-button');
+            const resetButton = document.getElementById('reset-button');
+            const resultMessage = document.getElementById('result-message');
+
+            const puzzle = {
+                rows: 14,
+                cols: 14,
+                words: [
+                    { word: 'ELECTROSTATIC', clue: 'Type of attraction between opposite charges.', number: 1, row: 1, col: 0, direction: 'across' },
+                    { word: 'OUTERSHELL', clue: 'Part of the atom containing valence electrons.', number: 4, row: 5, col: 1, direction: 'across' },
+                    { word: 'MOLTEN', clue: 'Describes an ionic compound in its liquid state.', number: 6, row: 8, col: 4, direction: 'across' },
+                    { word: 'IONICBOND', clue: 'Bond formed by transferring electrons.', number: 8, row: 11, col: 5, direction: 'across' },
+                    { word: 'FORMULA', clue: 'Represents elements in a compound.', number: 9, row: 13, col: 0, direction: 'across' },
+                    { word: 'CATION', clue: 'A positively charged ion.', number: 2, row: 0, col: 2, direction: 'down' },
+                    { word: 'ELECTRON', clue: 'Subatomic particle lost or gained to form an ion.', number: 3, row: 1, col: 6, direction: 'down' },
+                    { word: 'ANION', clue: 'A negatively charged ion.', number: 4, row: 5, col: 1, direction: 'down' },
+                    { word: 'LATTICE', clue: 'A regular, repeating arrangement of ions.', number: 5, row: 5, col: 9, direction: 'down' },
+                    { word: 'AQUEOUS', clue: 'The term for a substance dissolved in water.', number: 7, row: 7, col: 5, direction: 'down' },
+                ]
+            };
+
+            const grid = Array(puzzle.rows).fill(null).map(() => Array(puzzle.cols).fill(null));
+            const inputs = {};
+
+            // Generate Grid and Place Words
+            puzzle.words.forEach(w => {
+                const clueDiv = document.createElement('div');
+                clueDiv.innerHTML = `<span class="font-bold">${w.number}.</span> ${w.clue}`;
+                clueDiv.dataset.number = w.number;
+                clueDiv.classList.add('clue', 'p-2', 'rounded-lg');
+
+                if (w.direction === 'across') {
+                    acrossCluesContainer.appendChild(clueDiv);
+                    for (let i = 0; i < w.word.length; i++) {
+                        const r = w.row;
+                        const c = w.col + i;
+                        if (!grid[r][c]) grid[r][c] = { numbers: [] };
+                        grid[r][c].answer = w.word[i];
+                        if (i === 0) grid[r][c].numbers.push(w.number);
+                        grid[r][c].across = w.number;
+                    }
+                } else { // down
+                    downCluesContainer.appendChild(clueDiv);
+                    for (let i = 0; i < w.word.length; i++) {
+                        const r = w.row + i;
+                        const c = w.col;
+                        if (!grid[r][c]) grid[r][c] = { numbers: [] };
+                        grid[r][c].answer = w.word[i];
+                        if (i === 0) grid[r][c].numbers.push(w.number);
+                        grid[r][c].down = w.number;
+                    }
+                }
+            });
+
+            // Render Grid
+            for (let r = 0; r < puzzle.rows; r++) {
+                for (let c = 0; c < puzzle.cols; c++) {
+                    const cellData = grid[r][c];
+                    const cellDiv = document.createElement('div');
+                    cellDiv.classList.add('grid-cell');
+                    cellDiv.dataset.row = r;
+                    cellDiv.dataset.col = c;
+
+                    if (cellData) {
+                        if (cellData.numbers.length > 0) {
+                            const numberDiv = document.createElement('div');
+                            numberDiv.classList.add('cell-number');
+                            numberDiv.textContent = cellData.numbers.join(',');
+                            cellDiv.appendChild(numberDiv);
+                        }
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.dataset.row = r;
+                        input.dataset.col = c;
+                        cellDiv.appendChild(input);
+                        inputs[`${r}-${c}`] = input;
+                    } else {
+                        cellDiv.classList.add('black');
+                    }
+                    gridContainer.appendChild(cellDiv);
+                }
+            }
+            
+            let activeClue = null;
+            
+            function highlightClue(clueNumber) {
+                if (activeClue) {
+                    activeClue.classList.remove('active');
+                }
+                document.querySelectorAll('.cell-highlight').forEach(cell => cell.classList.remove('cell-highlight'));
+                
+                const clueElement = document.querySelector(`.clue[data-number='${clueNumber}']`);
+                if(clueElement) {
+                    clueElement.classList.add('active');
+                    activeClue = clueElement;
+                }
+
+                const word = puzzle.words.find(w => w.number == clueNumber);
+                if (word) {
+                    for (let i = 0; i < word.word.length; i++) {
+                        const r = word.row + (word.direction === 'down' ? i : 0);
+                        const c = word.col + (word.direction === 'across' ? i : 0);
+                        const input = inputs[`${r}-${c}`];
+                        if(input) {
+                           input.parentElement.classList.add('cell-highlight');
+                        }
+                    }
+                }
+            }
+
+            gridContainer.addEventListener('focusin', (e) => {
+                if(e.target.tagName === 'INPUT') {
+                    const r = e.target.dataset.row;
+                    const c = e.target.dataset.col;
+                    const cellData = grid[r][c];
+                    if(cellData) {
+                        // Prefer across if both exist and no clue is active, or if active clue is across
+                        const direction = activeClue ? activeClue.parentElement.id.includes('across') ? 'across' : 'down' : 'across';
+                         if (direction === 'across' && cellData.across) {
+                            highlightClue(cellData.across);
+                        } else if (cellData.down) {
+                            highlightClue(cellData.down);
+                        } else if (cellData.across){
+                            highlightClue(cellData.across);
+                        }
+                    }
+                }
+            });
+
+            document.querySelectorAll('.clue').forEach(clue => {
+                clue.addEventListener('click', () => {
+                    const clueNumber = clue.dataset.number;
+                    highlightClue(clueNumber);
+                    const word = puzzle.words.find(w => w.number == clueNumber);
+                    if(word) {
+                       const firstInput = inputs[`${word.row}-${word.col}`];
+                       if(firstInput) firstInput.focus();
+                    }
+                });
+            });
+
+            checkButton.addEventListener('click', () => {
+                let allCorrect = true;
+                let answeredCount = 0;
+                let correctCount = 0;
+
+                for (const key in inputs) {
+                    const input = inputs[key];
+                    const [r, c] = key.split('-');
+                    const cellData = grid[r][c];
+                    
+                    if(input.value.length > 0) {
+                        answeredCount++;
+                        if (input.value.toUpperCase() === cellData.answer) {
+                            input.style.color = '#059669'; // green-600
+                            correctCount++;
+                        } else {
+                            input.style.color = '#dc2626'; // red-600
+                            allCorrect = false;
+                        }
+                    } else {
+                         if(cellData) allCorrect = false;
+                    }
+                }
+
+                if(answeredCount === 0) {
+                     resultMessage.textContent = "Please fill in some answers first!";
+                     resultMessage.style.color = '#4b5563';
+                } else if (allCorrect) {
+                    resultMessage.textContent = "Congratulations! You've completed the puzzle!";
+                    resultMessage.style.color = '#059669';
+                } else {
+                    resultMessage.textContent = `You have ${correctCount} correct answers. Keep trying!`;
+                    resultMessage.style.color = '#d97706'; // amber-600
+                }
+            });
+            
+            resetButton.addEventListener('click', () => {
+                 for (const key in inputs) {
+                    const input = inputs[key];
+                    input.value = '';
+                    input.style.color = '#111827';
+                }
+                resultMessage.textContent = '';
+                 if (activeClue) {
+                    activeClue.classList.remove('active');
+                    activeClue = null;
+                }
+                document.querySelectorAll('.cell-highlight').forEach(cell => cell.classList.remove('cell-highlight'));
+            });
+
+        });
+    </script>
+
+</body>
+</html>
